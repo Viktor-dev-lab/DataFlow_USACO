@@ -1,0 +1,11 @@
+requests==2.31.0
+python-dotenv==1.0.1
+playwright==1.42.0
+# playwright install chromium
+markdownify
+celery
+redis
+google-genai
+sqlalchemy
+psycopg2
+# docker run -d --name usaco-pg-final -e POSTGRES_USER=root -e POSTGRES_PASSWORD=root123 -e POSTGRES_DB=usaco -p 5433:5432 -v usaco_fresh_data:/var/lib/postgresql/data postgres:15
