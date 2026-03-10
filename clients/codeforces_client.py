@@ -40,3 +40,6 @@ class CodeforcesClient:
         except requests.exceptions.RequestException as e:
             print(f"[Client Error] Codeforces API: {e}")
             return None
+        
+        
+        

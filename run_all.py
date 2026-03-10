@@ -1,45 +1,44 @@
+import os
 import sys
+import redis
+from queue_manager.celery_app import app
 from crawlers.codeforces.discovery import CodeforcesCrawler
-from workers.crawl_worker import task_crawl_html
 
-def main():
-    print("="*60)
-    print("🚀 BƯỚC 1: DISCOVERY & ĐẨY VÀO HÀNG ĐỢI (CELERY) 🚀")
-    print("="*60)
-
+@app.task(bind=True, name='run_all.auto_discover_problems')
+def auto_discover_problems(self):
+    print("🚀 [DISCOVERY] STARTING CODEFORCES SCAN 🚀")
     try:
-        # Khởi tạo bộ tìm kiếm
         crawler = CodeforcesCrawler()
-    except ValueError as e:
-        print(f"\n[LỖI CẤU HÌNH] {e}")
-        sys.exit(1)
+        redis_client = redis.Redis.from_url(os.getenv("CELERY_BROKER_URL"), decode_responses=True)
+    except Exception as e:
+        print(f"\n[CONFIGURATION ERROR] {e}")
+        return "Failed"
 
-    target_tags = ["dp"] 
-    so_luong_can_lay = 1 # Lấy thử 2 bài để test luồng
+    target_tags = ["math"]
+    limit = 5
 
-    print(f"\n>>> Đang quét API Codeforces lấy {so_luong_can_lay} bài (Tag: '{target_tags[0]}')...")
-    problems = crawler.fetch_problems_by_tag(target_tags[0], limit=so_luong_can_lay)
+    crawled_ids = redis_client.smembers("crawled_cf_problems")
+    print(f"\n>>> Scanning for {limit} new problems (Tag: '{target_tags[0]}')...")
+    problems = crawler.fetch_problems_by_tag(target_tags[0], limit=limit, ignore_ids=crawled_ids)
 
     if not problems:
-        print("Không tìm thấy bài tập nào. Dừng hệ thống.")
-        return
+        print("🎉 All available problems have been crawled. Sleeping!")
+        return "All old"
 
-    print(f"\n>>> Đã tìm thấy {len(problems)} bài. Bắt đầu đẩy vào Raw_Crawl_Queue...")
+    print(f"\n>>> Found {len(problems)} new problems. Dispatching to Raw_Crawl_Queue...")
 
     for problem in problems:
         problem_id = problem['external_id']
         
-        # ==========================================
-        # BẮN MESSAGE VÀO QUEUE
-        # Lệnh .delay() sẽ đưa task vào Redis thay vì chạy ngay lập tức
-        # ==========================================
-        task_crawl_html.delay(problem)
-        print(f"✅ Đã tống bài {problem_id} ({problem['title']}) vào hàng đợi!")
+        app.send_task('workers.crawl_worker.task_crawl_html', args=[problem])
+        redis_client.sadd("crawled_cf_problems", problem_id)
+        
+        print(f"✅ Dispatched new problem {problem_id} to queue!")
 
-    print("\n" + "="*60)
-    print("🎉 [HOÀN TẤT] File run_all.py đã làm xong nhiệm vụ điều phối!")
-    print("Dữ liệu đang nằm trong Redis. Chờ các Worker tỉnh dậy và xử lý...")
-    print("="*60)
+    print("\n" + "=" * 60)
+    print("🎉 [DONE] New tasks dispatched successfully.")
+    print("=" * 60)
+    return "Success"
 
 if __name__ == "__main__":
-    main()
+    auto_discover_problems(None)

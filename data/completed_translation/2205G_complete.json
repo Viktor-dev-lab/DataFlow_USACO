@@ -2,8 +2,8 @@
     "platform": "Codeforces",
     "external_id": "2205G",
     "title": "Simons and Diophantus Equation",
-    "difficulty": 0,
-    "solved_count": 135,
+    "difficulty": 2700,
+    "solved_count": 140,
     "original_url": "https://codeforces.com/problemset/problem/2205/G",
     "original_tags": [
         "bitmasks",
@@ -15,10 +15,35 @@
     "ai_tags": [
         "Number Theory",
         "Bitwise Operations",
-        "Mobius Inversion",
-        "Digit DP",
-        "Sum Over Divisors",
-        "Diophantine Equation"
+        "Diophantine Equation",
+        "Counting"
     ],
-    "translated_content_md": "{\n  \"title\": \"Simons and Diophantus Equation\",\n  \"time_limit\": \"6 seconds\",\n  \"memory_limit\": \"512 megabytes\",\n  \"description\": \"Anh đi một mình, vào cõi xa xăm, xuyên qua ánh sáng đang mờ dần, đợi chờ khoảnh khắc hoàng hôn lóe lên tia cuối cùng.\\n\\n— SHUN, [CHAKA](https://open.spotify.com/track/1WL7sDRLAWmMGGJgQMUAGv)\\n\\nSimons cho bạn hai số nguyên $n$ và $m$.\\n\\nHãy đếm số bộ ba có thứ tự $(i, j, k)$, sao cho:\\n\\n* $0\\\\le i, j, k\\\\le m$, và\\n* Tồn tại hai số nguyên $x$ và $y$ sao cho $(i \\\\oplus j) \\\\cdot x + (j \\\\oplus k) \\\\cdot y = n$, trong đó $\\\\oplus$ là phép toán [XOR bitwise](https://en.wikipedia.org/wiki/Bitwise_operation#XOR).\\n\",\n  \"input\": \"Đầu vào\\n\\nMỗi test chứa nhiều test case. Dòng đầu tiên chứa số lượng test case $t$ ($1 \\\\le t \\\\le 10^4$). Mô tả các test case theo sau.\\n\\nDòng duy nhất chứa hai số nguyên $n$ và $m$ ($1\\\\le n\\\\le 10^9$, $1\\\\le m\\\\le 3\\\\cdot 10^5$) — các số nguyên đã cho.\\n\\nĐảm bảo tổng $m$ trên tất cả các test case không vượt quá $3\\\\cdot10^5$.\\n\",\n  \"output\": \"Đầu ra\\n\\nVới mỗi test case, in ra một số nguyên duy nhất — số bộ ba có thứ tự $(i,j,k)$ thỏa mãn điều kiện.\\n\",\n  \"example\": [\n    {\n      \"input\": \"5\\n3 2\\n4 6\\n1 1\\n7 20\\n720 2025\\n\",\n      \"output\": \"18\\n254\\n6\\n5558\\n7864357450\\n\"\n    }\n  ],\n  \"note\": \"Ghi chú\\n\\nTrong test case đầu tiên, có $18$ bộ ba thỏa mãn điều kiện. Ví dụ:\\n\\n* $(2,1,2)$ là một bộ ba hợp lệ vì phương trình $(2\\\\oplus 1)\\\\cdot x+(1\\\\oplus 2)\\\\cdot y=3$ có nghiệm nguyên $x=3$, $y=-2$.\\n* $(1,1,0)$ cũng là một bộ ba hợp lệ vì phương trình $(1\\\\oplus 1)\\\\cdot x+(1\\\\oplus 0)\\\\cdot y=3$ có nghiệm nguyên $x=100$, $y=3$.\\n* $(2,0,2)$ không phải là bộ ba hợp lệ vì phương trình $(2\\\\oplus 0)\\\\cdot x+(0\\\\oplus 2)\\\\cdot y=3$ không có nghiệm nguyên.\\n* $(1,1,1)$ không phải là bộ ba hợp lệ vì phương trình $(1\\\\oplus 1)\\\\cdot x+(1\\\\oplus 1)\\\\cdot y=3$ không có nghiệm nguyên.\\n* $(3,2,1)$ không phải là bộ ba hợp lệ vì $3 \\\\gt 2$.\\n\",\n  \"tags\": [\n    \"Number Theory\",\n    \"Bitwise Operations\",\n    \"Mobius Inversion\",\n    \"Digit DP\",\n    \"Sum Over Divisors\",\n    \"Diophantine Equation\"\n  ]\n}"
+    "content_en": {
+        "time_limit": "6 seconds",
+        "memory_limit": "512 megabytes",
+        "description": "I walk alone, into distance, through the fading light, biding my time for the sunset's final light. — SHUN, [CHAKA](https://open.spotify.com/track/1WL7sDRLAWmMGGJgQMUAGv) Simons has given you two integers $n$ and $m$. Count the number of ordered tuples $(i, j, k)$, such that: * $0\\le i, j, k\\le m$, and * There exist two integers $x$ and $y$, such that $(i \\oplus j) \\cdot x + (j \\oplus k) \\cdot y = n$, where $\\oplus$ denotes the [bitwise XOR operation](https://en.wikipedia.org/wiki/Bitwise_operation#XOR).",
+        "input_format": "Each test contains multiple test cases. The first line contains the number of test cases $t$ ($1 \\le t \\le 10^4$). The description of the test cases follows. The only line contains two integers $n$ and $m$ ($1\\le n\\le 10^9$, $1\\le m\\le 3\\cdot 10^5$) — the given integers. It is guaranteed that the sum of $m$ over all test cases does not exceed $3\\cdot10^5$.",
+        "output_format": "For each test case, output a single integer — the number of ordered tuples $(i,j,k)$ that satisfy the condition.",
+        "examples": [
+            {
+                "input": "5\n3 2\n4 6\n1 1\n7 20\n720 2025",
+                "output": "18\n254\n6\n5558\n7864357450"
+            }
+        ],
+        "note": "In the first test case, there are $18$ tuples that satisfy the conditions. For example: * $(2,1,2)$ is a valid tuple because the equation $(2\\oplus 1)\\cdot x+(1\\oplus 2)\\cdot y=3$ has an integer solution $x=3$, $y=-2$. * $(1,1,0)$ is also a valid tuple because the equation $(1\\oplus 1)\\cdot x+(1\\oplus 0)\\cdot y=3$ has an integer solution $x=100$, $y=3$. * $(2,0,2)$ is not a valid tuple because the equation $(2\\oplus 0)\\cdot x+(0\\oplus 2)\\cdot y=3$ has no integer solution. * $(1,1,1)$ is not a valid tuple because the equation $(1\\oplus 1)\\cdot x+(1\\oplus 1)\\cdot y=3$ has no integer solution. * $(3,2,1)$ is not a valid tuple because $3 \\gt 2$."
+    },
+    "content_vi": {
+        "time_limit": "6 giây",
+        "memory_limit": "512 megabyte",
+        "description": "I walk alone, into distance, through the fading light, biding my time for the sunset's final light. — SHUN, [CHAKA](https://open.spotify.com/track/1WL7sDRLAWmMGGJgQMUAGv) Simons đã cho bạn hai số nguyên $n$ và $m$. Đếm số bộ ba có thứ tự $(i, j, k)$, sao cho: * $0\\le i, j, k\\le m$, và * Tồn tại hai số nguyên $x$ và $y$, sao cho $(i \\oplus j) \\cdot x + (j \\oplus k) \\cdot y = n$, trong đó $\\oplus$ ký hiệu [phép toán XOR bitwise](https://en.wikipedia.org/wiki/Bitwise_operation#XOR).",
+        "input_format": "Mỗi bài kiểm tra chứa nhiều test case. Dòng đầu tiên chứa số lượng test case $t$ ($1 \\le t \\le 10^4$). Mô tả các test case như sau. Dòng duy nhất chứa hai số nguyên $n$ và $m$ ($1\\le n\\le 10^9$, $1\\le m\\le 3\\cdot 10^5$) — các số nguyên đã cho. Đảm bảo rằng tổng của $m$ trên tất cả các test case không vượt quá $3\\cdot10^5$.",
+        "output_format": "Đối với mỗi test case, xuất ra một số nguyên duy nhất — số bộ ba có thứ tự $(i,j,k)$ thỏa mãn điều kiện.",
+        "examples": [
+            {
+                "input": "5\n3 2\n4 6\n1 1\n7 20\n720 2025",
+                "output": "18\n254\n6\n5558\n7864357450"
+            }
+        ],
+        "note": "Trong test case đầu tiên, có $18$ bộ ba thỏa mãn điều kiện. Ví dụ: * $(2,1,2)$ là một bộ ba hợp lệ vì phương trình $(2\\oplus 1)\\cdot x+(1\\oplus 2)\\cdot y=3$ có nghiệm nguyên $x=3$, $y=-2$. * $(1,1,0)$ cũng là một bộ ba hợp lệ vì phương trình $(1\\oplus 1)\\cdot x+(1\\oplus 0)\\cdot y=3$ có nghiệm nguyên $x=100$, $y=3$. * $(2,0,2)$ không phải là một bộ ba hợp lệ vì phương trình $(2\\oplus 0)\\cdot x+(0\\oplus 2)\\cdot y=3$ không có nghiệm nguyên. * $(1,1,1)$ không phải là một bộ ba hợp lệ vì phương trình $(1\\oplus 1)\\cdot x+(1\\oplus 1)\\cdot y=3$ không có nghiệm nguyên. * $(3,2,1)$ không phải là một bộ ba hợp lệ vì $3 \\gt 2$."
+    }
 }

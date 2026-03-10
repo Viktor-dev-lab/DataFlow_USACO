@@ -1,84 +1,78 @@
+import re
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
-import re
-from database.models import Platform, Problem, Tag, ProblemTag # Import các model của bạn
+from database.models import Platform, Problem, Tag, ProblemTag, Division
 
-def slugify(text):
-    """Hàm tạo slug đơn giản từ string"""
+def slugify(text: str) -> str:
     text = text.lower()
     text = re.sub(r'[^a-z0-9]+', '-', text)
     return text.strip('-')
 
-def convert_cf_difficulty(rating):
-    """Chuyển đổi Rating Codeforces sang thang 1-2-3"""
-    if not rating: return 1
-    rating = int(rating)
-    if rating < 1300: return 1
-    if rating <= 1900: return 2
-    return 3
+def init_divisions(db: Session):
+    if db.query(Division).first():
+        return
+        
+    divisions = [
+        Division(name="Bronze", min_rating=0, max_rating=1299),
+        Division(name="Silver", min_rating=1300, max_rating=1699),
+        Division(name="Gold", min_rating=1700, max_rating=2099),
+        Division(name="Platinum", min_rating=2100, max_rating=9999)
+    ]
+    db.add_all(divisions)
+    db.flush()
 
-def save_problem_to_db(db: Session, payload: dict, translated_md: str):
-    """
-    Nhận payload đầy đủ từ AI Worker và lưu vào Database.
-    Sử dụng logic Upsert (Update on Conflict).
-    """
+def get_division_id(db: Session, rating: int) -> int:
+    div = db.query(Division).filter(Division.min_rating <= rating, Division.max_rating >= rating).first()
+    return div.id if div else None
+
+def save_problem_to_db(db: Session, payload: dict, translated_md: str) -> bool:
     metadata = payload['metadata']
-    raw_markdown = payload['raw_markdown']
+    raw_markdown = payload.get('raw_markdown', '')
     
     try:
-        # ---------------------------------------------------------
-        # 1. BẢNG PLATFORMS (Lấy hoặc Tạo mới)
-        # ---------------------------------------------------------
+        init_divisions(db)
+        
         platform_name = "Codeforces"
         platform = db.query(Platform).filter_by(name=platform_name).first()
         if not platform:
             platform = Platform(name=platform_name, slug="codeforces", base_url="https://codeforces.com")
             db.add(platform)
-            db.flush() # Lấy ID tạm thời
+            db.flush()
 
-        # ---------------------------------------------------------
-        # 2. BẢNG PROBLEMS (Upsert)
-        # ---------------------------------------------------------
         ext_id = metadata['external_id']
-        diff_level = convert_cf_difficulty(metadata.get('difficulty'))
+        diff_level = int(metadata.get('difficulty') or 0)
         title_slug = slugify(metadata['title'])
+        div_id = get_division_id(db, diff_level)
 
-        # Lệnh Insert của PostgreSQL, nếu trùng external_id + platform_id thì Update
         stmt = insert(Problem).values(
             external_id=ext_id,
             platform_id=platform.id,
+            division_id=div_id,
             slug=title_slug,
             title=metadata['title'],
             difficulty=diff_level,
             original_url=metadata['original_url'],
-            content_en=raw_markdown,  # TIẾNG ANH GỐC
-            content_vi=translated_md  # TIẾNG VIỆT ĐÃ DỊCH
+            content_en=raw_markdown,  
+            content_vi=translated_md  
         )
         
-        # Xử lý Conflict (Cập nhật lại nội dung nếu bài đã tồn tại)
         upsert_stmt = stmt.on_conflict_do_update(
-            index_elements=['external_id', 'platform_id'], # Yêu cầu phải có Unique Constraint cho 2 cột này trong DB
+            index_elements=['external_id', 'platform_id'], 
             set_={
+                'division_id': stmt.excluded.division_id,
                 'content_en': stmt.excluded.content_en,
                 'content_vi': stmt.excluded.content_vi,
                 'difficulty': stmt.excluded.difficulty
             }
         )
-        # Thực thi Upsert và lấy ra problem_id
         problem_id = db.scalars(upsert_stmt.returning(Problem.id)).first()
 
-        # ---------------------------------------------------------
-        # 3. BẢNG TAGS & PROBLEM_TAGS
-        # ---------------------------------------------------------
-        # Trộn tags gốc và tags AI, làm sạch
         all_tags = metadata.get('tags', []) + payload.get('ai_tags', [])
         clean_tags = list(set([t.strip().lower() for t in all_tags if t]))
 
-        # Xóa các liên kết tags cũ của bài này (để tránh rác khi update)
         db.query(ProblemTag).filter_by(problem_id=problem_id).delete()
 
         for tag_name in clean_tags:
-            # Lấy hoặc tạo tag
             tag_slug = slugify(tag_name)
             tag = db.query(Tag).filter_by(slug=tag_slug).first()
             if not tag:
@@ -86,15 +80,12 @@ def save_problem_to_db(db: Session, payload: dict, translated_md: str):
                 db.add(tag)
                 db.flush()
             
-            # Liên kết tag với problem
             prob_tag = ProblemTag(problem_id=problem_id, tag_id=tag.id)
             db.add(prob_tag)
 
-        # Commit toàn bộ Transaction (Nếu lỗi ở bất kỳ bước nào, toàn bộ sẽ bị hủy)
         db.commit()
         return True
 
     except Exception as e:
         db.rollback()
-        print(f"❌ Lỗi ghi Database: {e}")
         raise e

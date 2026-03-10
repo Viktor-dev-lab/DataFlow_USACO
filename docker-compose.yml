@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # 1. Cơ sở dữ liệu (PostgreSQL)
+  postgres:
+    image: postgres:15
+    container_name: usaco_postgres
+    restart: always
+    env_file:
+      - .env 
+    ports:
+      - "5433:5432"
+    volumes:
+      - usaco_fresh_data:/var/lib/postgresql/data
+
+  # 2. Hàng đợi (Redis)
+  redis:
+    image: redis:alpine
+    container_name: usaco_redis
+    restart: always
+    ports:
+      - "6380:6379"
+
+  # 3. Khởi tạo Database (Chạy 1 lần rồi tắt)
+  db_init:
+    build: .
+    container_name: usaco_db_init
+    depends_on:
+      - postgres
+    env_file:
+      - .env 
+    command: python -c "from database.session import init_db; init_db()"
+
+  # 4. (HTML/Playwright)
+  worker_crawl:
+    build: .
+    container_name: usaco_worker_crawl
+    restart: always
+    depends_on:
+      - redis
+      - postgres
+    env_file:
+      - .env 
+    command: celery -A queue_manager.celery_app worker -Q Raw_Crawl_Queue -l info
+
+  # 5. AI
+  worker_ai:
+    build: .
+    container_name: usaco_worker_ai
+    restart: always
+    depends_on:
+      - redis
+      - postgres
+    env_file:
+      - .env 
+    command: celery -A queue_manager.celery_app worker -Q Processing_Queue -l info
+
+  # 6.(Scheduler)
+  beat_scheduler:
+    build: .
+    container_name: usaco_beat
+    restart: always
+    depends_on:
+      - redis
+    env_file:
+      - .env 
+    command: celery -A queue_manager.celery_app beat -l info
+
+volumes:
+  usaco_fresh_data:

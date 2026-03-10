@@ -15,6 +15,7 @@ Base = declarative_base()
 
 class Platform(Base):
     __tablename__ = 'platforms'
+    
     id = Column(SmallInteger, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False, unique=True)
     slug = Column(String, unique=True)
@@ -24,34 +25,33 @@ class Platform(Base):
 
 class Division(Base):
     __tablename__ = 'divisions'
+    
     id = Column(SmallInteger, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False, unique=True)
-    level = Column(SmallInteger)
+    min_rating = Column(Integer, nullable=False, default=0)
+    max_rating = Column(Integer, nullable=False, default=0)
 
     problems = relationship("Problem", back_populates="division")
 
 class Problem(Base):
     __tablename__ = 'problems'
+    
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     external_id = Column(String)
     platform_id = Column(SmallInteger, ForeignKey('platforms.id'))
     division_id = Column(SmallInteger, ForeignKey('divisions.id'))
     slug = Column(String, unique=True)
     title = Column(String, nullable=False)
-    difficulty = Column(SmallInteger) # 1=Easy, 2=Medium, 3=Hard
+    difficulty = Column(Integer) 
     original_url = Column(String)
-    
-    # BỔ SUNG 2 CỘT NÀY ĐỂ LƯU ĐỀ BÀI (Như đã thảo luận)
     content_en = Column(Text) 
     content_vi = Column(Text)
-    
-    acceptance_rate = Column(Numeric(5, 2))
+    acceptance_rate = Column(Numeric(5, 2), default=0.0)
     view_count = Column(BigInteger, default=0)
     bookmark_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Khóa kết hợp: Chống việc cào trùng 1 bài trên cùng 1 platform
     __table_args__ = (
         UniqueConstraint('external_id', 'platform_id', name='uq_problem_external_platform'),
     )
@@ -60,14 +60,16 @@ class Problem(Base):
     division = relationship("Division", back_populates="problems")
     solutions = relationship("ProblemSolution", back_populates="problem")
     tags = relationship("ProblemTag", back_populates="problem", cascade="all, delete-orphan")
+    user_status = relationship("UserProblemStatus", back_populates="problem", cascade="all, delete-orphan")
 
 class ProblemSolution(Base):
     __tablename__ = 'problem_solutions'
+    
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     problem_id = Column(BigInteger, ForeignKey('problems.id'), nullable=False)
     author_id = Column(UUID(as_uuid=True), ForeignKey('users.id'))
     title = Column(String)
-    content_md = Column(Text) # Lưu lời giải (Editorial)
+    content_md = Column(Text) 
     upvote_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -81,15 +83,17 @@ class ProblemSolution(Base):
 
 class Tag(Base):
     __tablename__ = 'tags'
+    
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False, unique=True)
     slug = Column(String, unique=True)
 
     problem_links = relationship("ProblemTag", back_populates="tag")
-    stats = relationship("TagStat", back_populates="tag", uselist=False)
+    stats = relationship("TagStat", back_populates="tag", uselist=False, cascade="all, delete-orphan")
 
 class ProblemTag(Base):
     __tablename__ = 'problem_tags'
+    
     problem_id = Column(BigInteger, ForeignKey('problems.id'))
     tag_id = Column(Integer, ForeignKey('tags.id'))
 
@@ -102,6 +106,7 @@ class ProblemTag(Base):
 
 class TagStat(Base):
     __tablename__ = 'tag_stats'
+    
     tag_id = Column(Integer, ForeignKey('tags.id'), primary_key=True)
     problem_count = Column(Integer, default=0)
     solved_count = Column(BigInteger, default=0)
@@ -111,6 +116,7 @@ class TagStat(Base):
 
 class TrendingTopic(Base):
     __tablename__ = 'trending_topics'
+    
     id = Column(Integer, primary_key=True, autoincrement=True)
     tag_id = Column(Integer, ForeignKey('tags.id'))
     score = Column(Numeric(10, 4))
@@ -122,6 +128,7 @@ class TrendingTopic(Base):
 
 class User(Base):
     __tablename__ = 'users'
+    
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     username = Column(String, nullable=False, unique=True)
     email = Column(String, unique=True)
@@ -137,9 +144,10 @@ class User(Base):
 
 class UserProblemStatus(Base):
     __tablename__ = 'user_problem_status'
+    
     user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'))
     problem_id = Column(BigInteger, ForeignKey('problems.id'))
-    status = Column(SmallInteger) # 1=solved, 2=attempted, 3=todo
+    status = Column(SmallInteger) 
     noted = Column(Boolean, default=False)
     bookmarked = Column(Boolean, default=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -149,7 +157,7 @@ class UserProblemStatus(Base):
     )
 
     user = relationship("User", back_populates="problem_status")
-    problem = relationship("Problem")
+    problem = relationship("Problem", back_populates="user_status")
 
 # ==========================================
 # 4. SOCIAL (Comments)
@@ -157,6 +165,7 @@ class UserProblemStatus(Base):
 
 class Comment(Base):
     __tablename__ = 'comments'
+    
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     problem_id = Column(BigInteger, ForeignKey('problems.id'))
     solution_id = Column(BigInteger, ForeignKey('problem_solutions.id'))
@@ -172,6 +181,7 @@ class Comment(Base):
 
 class CommentLike(Base):
     __tablename__ = 'comment_likes'
+    
     comment_id = Column(BigInteger, ForeignKey('comments.id'))
     user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'))
     created_at = Column(DateTime, default=datetime.utcnow)
