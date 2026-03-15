@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, BigInteger, SmallInteger, String, Text, 
+    JSON, Column, Integer, BigInteger, SmallInteger, String, Text, 
     Numeric, Boolean, DateTime, ForeignKey, UniqueConstraint, PrimaryKeyConstraint
 )
 from sqlalchemy.orm import declarative_base, relationship
@@ -67,9 +67,16 @@ class ProblemSolution(Base):
     
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     problem_id = Column(BigInteger, ForeignKey('problems.id'), nullable=False)
-    author_id = Column(UUID(as_uuid=True), ForeignKey('users.id'))
-    title = Column(String)
-    content_md = Column(Text) 
+    author_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=True) # Để User nội bộ đăng lời giải sau này
+    
+    # --- CÁC TRƯỜNG MỚI BỔ SUNG ---
+    external_author = Column(String)  # Tác giả cào từ Codeforces (vd: "ecnerwala")
+    title = Column(String)            # vd: "Official Editorial"
+    hints_md = Column(JSON)           # Lưu mảng Hint dạng JSON Array
+    content_en = Column(Text)         # Tutorial tiếng Anh gốc
+    content_vi = Column(Text)         # Tutorial tiếng Việt (Gemini sẽ dịch và update vào đây)
+    code_sample = Column(Text)        # Code mẫu C++/Java/Python
+    
     upvote_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -77,10 +84,7 @@ class ProblemSolution(Base):
     problem = relationship("Problem", back_populates="solutions")
     author = relationship("User", back_populates="solutions")
 
-# ==========================================
 # 2. TAG SYSTEM
-# ==========================================
-
 class Tag(Base):
     __tablename__ = 'tags'
     
